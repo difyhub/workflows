@@ -1,0 +1,291 @@
+app:
+  description: Check a public voice ID against the current catalog and prepare a sample
+    speech payload. No API key, LLM or speech generation. Do not enter secrets.
+  icon: 🎙️
+  icon_background: '#E0F2FE'
+  icon_type: emoji
+  mode: workflow
+  name: VoiceHue TTS Voice ID Checker
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🎙️
+  icon_background: '#E0F2FE'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: VoiceHue TTS Voice ID Checker
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .JPG
+      - .JPEG
+      - .PNG
+      - .GIF
+      - .WEBP
+      - .SVG
+      allowed_file_types:
+      - image
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 50
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        knowledge_file_size_limit: 15
+        single_chunk_attachment_limit: 10
+        skill_file_size_limit: 50
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: http-request
+      id: 1797700012000-source-1797700012001-target
+      source: '1797700012000'
+      sourceHandle: source
+      target: '1797700012001'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1797700012001-source-1797700012002-target
+      source: '1797700012001'
+      sourceHandle: source
+      target: '1797700012002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: end
+      id: 1797700012002-source-1797700012003-target
+      source: '1797700012002'
+      sourceHandle: source
+      target: '1797700012003'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: ''
+        selected: false
+        title: Enter a public voice ID
+        type: start
+        variables:
+        - default: vh-s3-en-sarah
+          label: Public voice ID
+          max_length: 90
+          options: []
+          placeholder: vh-s3-en-sarah
+          required: true
+          type: text-input
+          variable: voice_id
+      height: 109
+      id: '1797700012000'
+      position:
+        x: 60
+        y: 250
+      positionAbsolute:
+        x: 60
+        y: 250
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        authorization:
+          type: no-auth
+        body:
+          data: []
+          type: none
+        desc: ''
+        headers: Accept:application/json
+        method: get
+        params: ''
+        retry_config:
+          max_retries: 0
+          retry_enabled: false
+          retry_interval: 0
+        selected: false
+        ssl_verify: true
+        timeout:
+          connect: 10
+          read: 30
+          write: 10
+        title: Get public voice catalog
+        type: http-request
+        url: https://voicehue.com/v1/voices
+      height: 108
+      id: '1797700012001'
+      position:
+        x: 380
+        y: 250
+      positionAbsolute:
+        x: 380
+        y: 250
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        code: "import json\n\n\ndef main(catalog: str, status: int, voice_id: str)\
+          \ -> dict:\n    def result(check, detail, payload=\"\"):\n        return\
+          \ {\"check\": check, \"details\": detail, \"example_json\": payload}\n \
+          \   if status != 200:\n        return result(\"UNAVAILABLE\", \"Catalog\
+          \ HTTP \" + str(status) + \". Check network access and retry later.\")\n\
+          \    try:\n        rows = json.loads(catalog)[\"data\"]\n        if not\
+          \ isinstance(rows, list) or not rows:\n            raise ValueError()\n\
+          \        rows = [r for r in rows if isinstance(r, dict) and isinstance(r.get(\"\
+          id\"), str)]\n        if not rows:\n            raise ValueError()\n   \
+          \ except (ValueError, TypeError, KeyError):\n        return result(\"UNAVAILABLE\"\
+          , \"Expected a JSON voice list. Check the HTTP response type and proxy.\"\
+          )\n    choice = (voice_id or \"\").strip()\n    selected = [r for r in rows\
+          \ if r[\"id\"] == choice]\n    if len(selected) != 1:\n        examples\
+          \ = sorted(r[\"id\"] for r in rows if r.get(\"tier\") == \"standard\" and\
+          \ str(r.get(\"language\", \"\")).startswith(\"en\"))[:3]\n        return\
+          \ result(\"CHECK ID\", \"No unique match. Voice IDs are provider-specific.\
+          \ Try a listed Standard ID such as \" + \", \".join(examples))\n    row\
+          \ = selected[0]\n    details = \" | \".join(str(row.get(k, \"?\")) for k\
+          \ in (\"id\", \"language\", \"tier\"))\n    if row.get(\"tier\") != \"standard\"\
+          :\n        return result(\"CHECK PLAN\", details + \". Check plan and costs\
+          \ before making any speech call.\")\n    payload = dict(model=\"voicehue-tts\"\
+          , voice=choice, input=\"The meeting moved to Friday.\", response_format=\"\
+          mp3\")\n    return result(\"LISTED\", details + \". Catalog only. No audio\
+          \ generated. For a later live test use POST https://voicehue.com/v1/audio/speech\
+          \ with a private Bearer credential.\", json.dumps(payload, indent=2))\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          check:
+            children: null
+            type: string
+          details:
+            children: null
+            type: string
+          example_json:
+            children: null
+            type: string
+        selected: false
+        title: Check tier and prepare JSON
+        type: code
+        variables:
+        - value_selector:
+          - '1797700012001'
+          - body
+          variable: catalog
+        - value_selector:
+          - '1797700012001'
+          - status_code
+          variable: status
+        - value_selector:
+          - '1797700012000'
+          - voice_id
+          variable: voice_id
+      height: 52
+      id: '1797700012002'
+      position:
+        x: 700
+        y: 250
+      positionAbsolute:
+        x: 700
+        y: 250
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        outputs:
+        - value_selector:
+          - '1797700012002'
+          - check
+          value_type: string
+          variable: check
+        - value_selector:
+          - '1797700012002'
+          - details
+          value_type: string
+          variable: details
+        - value_selector:
+          - '1797700012002'
+          - example_json
+          value_type: string
+          variable: example_json
+        selected: false
+        title: Return report only
+        type: end
+      height: 140
+      id: '1797700012003'
+      position:
+        x: 1020
+        y: 250
+      positionAbsolute:
+        x: 1020
+        y: 250
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    viewport:
+      x: 0.10104371502040976
+      y: 114.16011193465437
+      zoom: 1.010437150204205
+  rag_pipeline_variables: []
